@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Villa Callenberg</title>
+<meta name="claude:search" content="Walkable 3D reconstruction of a 1904 villa in Wiesbaden-Sonnenberg, in German and English. Visitors walk through the garden and four furnished floors, use a floor plan to jump between rooms, and see which parts are documented by plans or photos and which are assumed.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three-mesh-bvh":"./vendor/three-mesh-bvh.js"}}</script>
+<style>
+:root { --slate: #26313b; --plaster: #f1e7d2; --tile: #a8402a; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #c9d6dc; }
+body { font: 16px/1.5 Optima, Candara, "Gill Sans", "Noto Sans", sans-serif; color: var(--plaster); -webkit-user-select: none; user-select: none; }
+[hidden] { display: none !important; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+button { font: inherit; -webkit-tap-highlight-color: transparent; border: 0; min-height: 44px; padding: 8px 18px; cursor: pointer; border-radius: 3px; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#intro { position: fixed; left: 0; bottom: 0; top: 0; width: min(430px, 100%); padding: 32px; background: var(--slate); display: flex; flex-direction: column; justify-content: center; gap: 16px; overflow-y: auto; }
+h1 { font-size: 44px; line-height: 1.05; font-weight: 500; margin: 0; }
+p { margin: 0; }
+ul { margin: 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
+dt { color: #fff; } dd { margin: 0; }
+#enter { background: var(--tile); color: #fff; font-size: 19px; min-height: 52px; }
+#track { height: 6px; background: #ffffff2b; } #bar { height: 100%; width: 0; background: var(--tile); }
+.note { font-size: 14px; opacity: .85; }
+#hud { display: none; }
+.walking #intro { display: none; }
+.walking #hud { display: block; }
+#door { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: var(--plaster); color: var(--slate); white-space: nowrap; }
+#door kbd { font: inherit; border: 1px solid; border-radius: 3px; padding: 0 7px; margin-left: 8px; }
+#dot { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #0006; pointer-events: none; }
+#stick { display: none; position: fixed; left: 24px; bottom: 32px; width: 124px; height: 124px; border-radius: 50%; background: #26313b80; border: 2px solid #f1e7d280; touch-action: none; }
+#knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: var(--plaster); pointer-events: none; }
+.touch #stick { display: block; }
+.touch #door kbd, .touch #dot { display: none; }
+.touch #door { left: auto; right: 24px; bottom: 72px; transform: none; }
+#top { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; pointer-events: none; }
+#top > * { pointer-events: auto; }
+#top button, .quiet { background: #26313be6; color: var(--plaster); padding: 8px 14px; }
+#top button:hover, .quiet:hover { background: #17202a; }
+#top button[aria-expanded=true], #top button[aria-pressed=true], .lang [aria-pressed=true], #floors [aria-pressed=true] { background: var(--plaster); color: var(--slate); }
+.lang { display: flex; margin-left: auto; }
+.lang button { padding: 8px 12px; border-radius: 3px 0 0 3px; background: #26313be6; color: var(--plaster); }
+.lang button + button { border-radius: 0 3px 3px 0; }
+#intro .lang { margin: 0; } #intro .lang button { background: #ffffff1c; } #intro .lang [aria-pressed=true] { background: var(--plaster); }
+#top kbd { font: inherit; font-size: 13px; border: 1px solid; border-radius: 3px; padding: 0 6px; margin-left: 8px; opacity: .8; }
+#where { position: fixed; left: 12px; bottom: 12px; padding: 8px 14px; background: #26313be6; border-radius: 3px; pointer-events: none; }
+#room { display: block; font-size: 21px; line-height: 1.25; } #storey { font-size: 14px; } #storey:empty { display: none; }
+.panel { position: fixed; top: 68px; background: #26313bf2; border-radius: 3px; padding: 14px; max-height: calc(100% - 84px); overflow-y: auto; }
+.panel h2 { font-size: 19px; font-weight: 500; margin: 0; line-height: 44px; }
+#planPanel { left: 12px; width: min(380px, calc(100% - 24px)); }
+.head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.quiet { background: none; text-decoration: underline; text-underline-offset: 3px; }
+#floors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 4px 0 8px; }
+#floors button { padding: 8px 4px; background: #ffffff1c; color: var(--plaster); }
+#plan { display: block; width: 100%; max-height: calc(100vh - 270px); }
+#plan .foot { fill: #ffffff12; stroke: #f1e7d280; stroke-width: .05; }
+#plan [data-room] { cursor: pointer; outline: none; }
+#plan [data-room] path { fill: #f1e7d226; }
+#plan [data-room]:hover path { fill: #f1e7d259; }
+#plan [data-room]:focus-visible path { stroke: #fff; stroke-width: .14; }
+#plan .now path { fill: #a8402ab3; }
+#plan .walls { fill: var(--plaster); pointer-events: none; }
+#plan .steps { fill: none; stroke: var(--plaster); stroke-width: .035; opacity: .7; pointer-events: none; }
+#plan text { fill: #fff; text-anchor: middle; pointer-events: none; }
+#me { fill: #ffd35c; stroke: var(--slate); stroke-width: .12; pointer-events: none; }
+#docPanel { right: 12px; width: min(330px, calc(100% - 24px)); pointer-events: auto; }
+#docPanel ul { list-style: none; padding: 0; margin: 0 0 12px; }
+#docPanel li { display: flex; gap: 10px; align-items: center; }
+#docPanel li i, dialog li i { flex: none; width: 18px; height: 18px; border-radius: 2px; }
+#docNote { margin-top: 2px; } #docSheet { font-size: 14px; margin-top: 6px; } #docSheet:empty { display: none; }
+#docPanel .quiet { padding: 8px 0; }
+dialog { width: min(720px, calc(100% - 24px)); max-height: calc(100% - 24px); border: 0; border-radius: 3px; padding: 28px; background: var(--plaster); color: var(--slate); -webkit-user-select: text; user-select: text; }
+dialog::backdrop { background: #17202ab3; }
+dialog h2 { font-size: 30px; font-weight: 500; line-height: 1.15; margin: 0 0 14px; }
+dialog ul + p { margin-top: 10px; }
+dialog h3 { font-size: 19px; font-weight: 500; margin: 22px 0 4px; }
+dialog p { margin: 0 0 10px; max-width: 64ch; } dialog ul { padding-left: 20px; }
+dialog button { background: var(--slate); color: #fff; float: right; position: sticky; top: 0; margin: 0 0 8px 16px; }
+dialog button:focus-visible { outline-color: var(--tile); }
+.only-touch { display: none; }
+@media (pointer: coarse) { .only-touch { display: grid; } .only-mouse { display: none; } }
+.touch #top kbd { display: none; }
+.touch #where { left: 12px; bottom: 170px; }
+@media (max-width: 700px) {
+  #intro { top: auto; width: 100%; padding: 20px; gap: 12px; max-height: 80%; justify-content: flex-start; }
+  h1 { font-size: 34px; }
+  #top button { padding: 8px 10px; font-size: 15px; }
+  .panel { top: 118px; max-height: calc(100% - 130px); }
+  #docPanel { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-height: 46%; border-radius: 0; }
+  #docPanel ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 14px; line-height: 1.25; }
+  .doc.touch #stick { bottom: calc(46% + 12px); } .doc.touch #door { bottom: calc(46% + 40px); } .doc #where { display: none; }
+  .plan #stick, .plan #where, .plan #door, .plan #docPanel { display: none; }
+  #room { font-size: 18px; }
+  dialog { padding: 20px; }
+}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Villa Callenberg, 3D"></canvas>
+<main id="intro">
+  <div class="lang" role="group" aria-label="Sprache / Language"><button data-lang="0" lang="de" aria-label="Deutsch">DE</button><button data-lang="1" lang="en" aria-label="English">EN</button></div>
+  <h1>Villa Callenberg</h1>
+  <p data-t="lead"></p>
+  <dl class="only-mouse">
+    <dt data-t="walk"></dt><dd data-t="walkKeys"></dd>
+    <dt data-t="look"></dt><dd data-t="lookKeys"></dd>
+    <dt data-t="doors"></dt><dd data-t="doorsKeys"></dd>
+    <dt data-t="faster"></dt><dd data-t="fasterKeys"></dd>
+    <dt data-t="free"></dt><dd>Esc</dd>
+  </dl>
+  <dl class="only-touch">
+    <dt data-t="walk"></dt><dd data-t="walkTouch"></dd>
+    <dt data-t="look"></dt><dd data-t="lookTouch"></dd>
+    <dt data-t="doors"></dt><dd data-t="doorsTouch"></dd>
+  </dl>
+  <p id="load" role="status" data-t="loading"></p>
+  <div id="track"><div id="bar"></div></div>
+  <button id="enter" hidden data-t="enter"></button>
+  <p class="note" data-t="note"></p>
+  <button class="quiet" data-about data-t="about" style="align-self:flex-start;padding-left:0"></button>
+</main>
+<div id="hud">
+  <div id="top">
+    <button id="planButton" aria-expanded="false" aria-controls="planPanel" aria-keyshortcuts="M"><span data-t="plan"></span><kbd>M</kbd></button>
+    <button id="docButton" aria-pressed="false" aria-keyshortcuts="I"><span data-t="doc"></span><kbd>I</kbd></button>
+    <button id="gardenButton" data-t="garden"></button>
+    <div class="lang" role="group" aria-label="Sprache / Language"><button data-lang="0" lang="de" aria-label="Deutsch">DE</button><button data-lang="1" lang="en" aria-label="English">EN</button></div>
+  </div>
+  <section id="planPanel" class="panel" hidden aria-labelledby="planTitle">
+    <div class="head"><h2 id="planTitle"></h2><button class="quiet" id="planClose" data-t="close"></button></div>
+    <div id="floors"></div>
+    <svg id="plan" viewBox="-.75 -15.25 12.95 16.9"></svg>
+    <p class="note" data-t="jump"></p>
+  </section>
+  <aside id="docPanel" class="panel" hidden>
+    <ul><li><i style="background:var(--k1)"></i><span data-t="k1"></span></li><li><i style="background:var(--k2)"></i><span data-t="k2"></span></li><li><i style="background:var(--k3)"></i><span data-t="k3"></span></li><li><i style="background:var(--k4)"></i><span data-t="k4"></span></li></ul>
+    <h2 id="docRoom" style="line-height:1.3"></h2>
+    <p id="docNote"></p>
+    <p id="docSheet"></p>
+    <button class="quiet" data-about data-t="more"></button>
+  </aside>
+  <div id="where" role="status"><span id="room"></span><span id="storey"></span></div>
+  <div id="dot"></div>
+  <button id="door" hidden><span></span><kbd>E</kbd></button>
+  <div id="stick" role="application" data-label="walk"><div id="knob"></div></div>
+</div>
+<dialog id="about" aria-label="Villa Callenberg">
+  <button id="aboutClose" data-t="close"></button>
+  <div data-only="0"><h2>Was belegt ist und was nicht</h2>
+<p>Das Haus gibt es hier als Modell, gebaut nach sechs Entwurfsblättern im Maßstab 1:100. Der Titel lautet „Entwurf zu einer Villa für Ihr Excellenz Frau General Callenberg in Sonnenberg“, datiert „Diez im September 1904“. Die Unterschrift liest sich am ehesten als „Gebr. Bühl“; sicher ist das nicht.</p>
+<h3>Aus den Plänen</h3>
+<ul><li>Grundfläche von 11,48 × 14,50 m, Wandstärken, Räume und Türen</li><li>Geschosshöhen, Treppen und Dachneigung aus dem Schnitt</li><li>Fenster, Einfassungen, Gesimse, Giebel und Gauben aus den Ansichten</li><li>Rundbau mit Balkon, Eckerker mit überdecktem Balkon, Freitreppe und Kellertür</li></ul>
+<h3>Aus Fotos</h3>
+<ul><li>Dachziegel statt Schiefer; der rote Ton ist angenommen</li><li>Farben von Putz und Stein, nach einem späteren Farbfoto; die Farben von 1904 sind unbekannt</li><li>Mauer aus Bruchstein und Pforte</li><li>Die beiden großen Nadelbäume, ihr Platz auf etwa einen halben Meter genau; die Baumart ist unsicher</li></ul>
+<p>Die Fotos sind undatiert und jünger als die Pläne.</p>
+<h3>Ergänzt, ohne Beleg</h3>
+<ul><li>Alle Oberflächen, Tapeten, Stuck, Möbel, Lampen und Vorhänge im Haus</li><li>Garten, Wege, Pflanzen und Himmel</li><li>Alle Nachbarhäuser und Hügel</li></ul>
+<h3>Wo sich die Blätter widersprechen</h3>
+<ul><li>Dach: Eine Ansicht passt nicht zu Schnitt und Seitenansicht. Gebaut ist die Form, in der Schnitt, Seitenansicht und eine Bleistiftkorrektur übereinstimmen.</li><li>Balkon am Speisezimmer: Ein Blatt zeigt Stein, ein anderes Eisen. Zu sehen ist die Steinfassung.</li><li>Treppenhausfenster: Sie folgen dem Grundriss, nicht der Ansicht.</li></ul>
+<h3>Vereinfacht</h3>
+<p>Zierprofile, Dachstuhl und Außenwände im Dach sind vereinfacht. Die Lichtschächte am Keller fehlen.</p>
+<p>Texturen, Himmel und einige Möbel stammen von Poly Haven (CC0).</p></div>
+  <div data-only="1"><h2>What is documented and what is not</h2>
+<p>This is a model of the house, built from six design sheets at a scale of 1:100. Their title reads “Entwurf zu einer Villa für Ihr Excellenz Frau General Callenberg in Sonnenberg” (design of a villa for Her Excellency Mrs General Callenberg), dated “Diez im September 1904”. The signature reads most like “Gebr. Bühl”, but that is not certain.</p>
+<h3>From the plans</h3>
+<ul><li>Footprint of 11.48 × 14.50 m, wall thicknesses, rooms and doors</li><li>Storey heights, stairs and roof pitch from the section</li><li>Windows, surrounds, cornices, gables and dormers from the elevations</li><li>Round bay with balcony, corner bay with covered balcony, front steps and cellar door</li></ul>
+<h3>From photos</h3>
+<ul><li>Roof tiles instead of slate; the red colour is assumed</li><li>Colours of plaster and stone, after a later colour photo; the colours of 1904 are unknown</li><li>Rubble wall and gate</li><li>The two large conifers, placed to within about half a metre; the species is uncertain</li></ul>
+<p>The photos are undated and later than the plans.</p>
+<h3>Added, without evidence</h3>
+<ul><li>All finishes, wallpaper, stucco, furniture, lamps and curtains indoors</li><li>Garden, paths, plants and sky</li><li>All neighbouring houses and hills</li></ul>
+<h3>Where the sheets disagree</h3>
+<ul><li>Roof: one elevation does not fit the section and the side elevation. The model uses the form on which section, side elevation and a pencil correction agree.</li><li>Dining-room balcony: one sheet shows stone, another iron. You see the stone version.</li><li>Stairwell windows: they follow the floor plan, not the elevation.</li></ul>
+<h3>Simplified</h3>
+<p>Mouldings, roof frame and the outer walls in the attic are simplified. The light wells of the cellar are missing.</p>
+<p>Textures, sky and some furniture come from Poly Haven (CC0).</p></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
