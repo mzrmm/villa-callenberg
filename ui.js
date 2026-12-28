@@ -14,6 +14,8 @@ const TEXT = {
   loading: ['Das Haus wird geladen', 'Loading the house'], failed: ['Das Haus konnte nicht geladen werden. Bitte laden Sie die Seite neu.', 'The house could not be loaded. Reload the page to try again.'],
   enter: ['Im Garten beginnen', 'Start in the garden'], about: ['Pläne, Fotos, Annahmen', 'Plans, photos, assumptions'],
   note: ['Das Haus folgt den Plänen von 1904. Einrichtung, Farben, Garten und Nachbarschaft sind ergänzt.', 'The house follows the 1904 plans. Furnishing, colours, garden and neighbourhood are added.'],
+  building: ['Das Haus wird aufgebaut', 'Building the house'], rest: ['Räume laden noch', 'Rooms still loading'],
+  legal: ['Datenschutz', 'Privacy'],
   plan: ['Grundriss', 'Floor plan'], doc: ['Was ist belegt?', 'What is documented?'], garden: ['Garten', 'Garden'], balcony: ['Balkon', 'Balcony'],
   close: ['Schließen', 'Close'], more: ['Mehr zu den Quellen', 'More about the sources'], jump: ['Raum anklicken, um dorthin zu springen.', 'Click a room to jump there.'],
   k1: ['Aus den Plänen', 'From the plans'], k2: ['Raum nach Plan, Oberfläche ergänzt', 'Room from the plans, finish added'], k3: ['Aus Fotos', 'From photos'], k4: ['Ergänzt, ohne Beleg', 'Added, without evidence'],

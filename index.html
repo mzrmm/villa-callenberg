@@ -5,7 +5,16 @@
 <title>Villa Callenberg</title>
 <meta name="claude:search" content="Walkable 3D reconstruction of a 1904 villa in Wiesbaden-Sonnenberg, in German and English. Visitors walk through the garden and four furnished floors, use a floor plan to jump between rooms, and see which parts are documented by plans or photos and which are assumed.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three-mesh-bvh":"./vendor/three-mesh-bvh.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three-mesh-bvh":"./vendor/three-mesh-bvh.js","./ui.js":"./ui.js?v=2","./rooms.js":"./rooms.js?v=2","./plan.js":"./plan.js?v=2","./doc.js":"./doc.js?v=2","./plants.js":"./plants.js?v=2","./surround.js":"./surround.js?v=2","./walker.js":"./walker.js?v=2","./load.js":"./load.js?v=2","./files.js":"./files.js?v=2"}}</script>
+<link rel="modulepreload" href="vendor/three.module.js">
+<link rel="modulepreload" href="vendor/three.core.js">
+<link rel="modulepreload" href="vendor/three-mesh-bvh.js">
+<link rel="modulepreload" href="vendor/GLTFLoader.js">
+<link rel="modulepreload" href="vendor/meshopt_decoder.js">
+<link rel="modulepreload" href="app.js?v=2">
+<link rel="modulepreload" href="load.js?v=2">
+<link rel="modulepreload" href="files.js?v=2">
+<link rel="modulepreload" href="ui.js?v=2">
 <style>
 :root { --slate: #26313b; --plaster: #f1e7d2; --tile: #a8402a; }
 * { box-sizing: border-box; }
@@ -15,15 +24,20 @@ body { font: 16px/1.5 Optima, Candara, "Gill Sans", "Noto Sans", sans-serif; col
 #view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
 button { font: inherit; -webkit-tap-highlight-color: transparent; border: 0; min-height: 44px; padding: 8px 18px; cursor: pointer; border-radius: 3px; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-#intro { position: fixed; left: 0; bottom: 0; top: 0; width: min(430px, 100%); padding: 32px; background: var(--slate); display: flex; flex-direction: column; justify-content: center; gap: 16px; overflow-y: auto; }
+#intro { position: fixed; left: 0; bottom: 0; top: 0; width: min(430px, 100%); padding: 32px; background: var(--slate); display: flex; flex-direction: column; justify-content: safe center; gap: 16px; overflow-y: auto; }
 h1 { font-size: 44px; line-height: 1.05; font-weight: 500; margin: 0; }
 p { margin: 0; }
 ul { margin: 0; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 0; }
 dt { color: #fff; } dd { margin: 0; }
 #enter { background: var(--tile); color: #fff; font-size: 19px; min-height: 52px; }
-#track { height: 6px; background: #ffffff2b; } #bar { height: 100%; width: 0; background: var(--tile); }
+#track { height: 6px; background: #ffffff2b; } #bar { height: 100%; width: 2%; background: var(--tile); transition: width .3s; animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { to { background: #e0785f; } }
+@media (prefers-reduced-motion: reduce) { #bar { animation: none; transition: none; } }
 .note { font-size: 14px; opacity: .85; }
+.legal { color: inherit; text-underline-offset: 3px; align-self: flex-start; padding: 10px 0; }
+.legal:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+dialog a { color: #8c3220; }
 #hud { display: none; }
 .walking #intro { display: none; }
 .walking #hud { display: block; }
@@ -46,7 +60,7 @@ dt { color: #fff; } dd { margin: 0; }
 #intro .lang { margin: 0; } #intro .lang button { background: #ffffff1c; } #intro .lang [aria-pressed=true] { background: var(--plaster); }
 #top kbd { font: inherit; font-size: 13px; border: 1px solid; border-radius: 3px; padding: 0 6px; margin-left: 8px; opacity: .8; }
 #where { position: fixed; left: 12px; bottom: 12px; padding: 8px 14px; background: #26313be6; border-radius: 3px; pointer-events: none; }
-#room { display: block; font-size: 21px; line-height: 1.25; } #storey { font-size: 14px; } #storey:empty { display: none; }
+#room { display: block; font-size: 21px; line-height: 1.25; } #storey, #rest { font-size: 14px; } #rest:empty, #rest[hidden] { display: none; } #storey:not(:empty) + #rest { display: block; } #storey:empty { display: none; }
 .panel { position: fixed; top: 68px; background: #26313bf2; border-radius: 3px; padding: 14px; max-height: calc(100% - 84px); overflow-y: auto; }
 .panel h2 { font-size: 19px; font-weight: 500; margin: 0; line-height: 44px; }
 #planPanel { left: 12px; width: min(380px, calc(100% - 24px)); }
@@ -115,11 +129,12 @@ dialog button:focus-visible { outline-color: var(--tile); }
     <dt data-t="look"></dt><dd data-t="lookTouch"></dd>
     <dt data-t="doors"></dt><dd data-t="doorsTouch"></dd>
   </dl>
-  <p id="load" role="status" data-t="loading"></p>
+  <p id="load" role="status" data-t="loading">Das Haus wird geladen / Loading the house</p>
   <div id="track"><div id="bar"></div></div>
   <button id="enter" hidden data-t="enter"></button>
   <p class="note" data-t="note"></p>
   <button class="quiet" data-about data-t="about" style="align-self:flex-start;padding-left:0"></button>
+  <a class="legal note" href="datenschutz.html" data-t="legal">Datenschutz</a>
 </main>
 <div id="hud">
   <div id="top">
@@ -141,7 +156,7 @@ dialog button:focus-visible { outline-color: var(--tile); }
     <p id="docSheet"></p>
     <button class="quiet" data-about data-t="more"></button>
   </aside>
-  <div id="where" role="status"><span id="room"></span><span id="storey"></span></div>
+  <div id="where" role="status"><span id="room"></span><span id="storey"></span><span id="rest"></span></div>
   <div id="dot"></div>
   <button id="door" hidden><span></span><kbd>E</kbd></button>
   <div id="stick" role="application" data-label="walk"><div id="knob"></div></div>
@@ -161,7 +176,8 @@ dialog button:focus-visible { outline-color: var(--tile); }
 <ul><li>Dach: Eine Ansicht passt nicht zu Schnitt und Seitenansicht. Gebaut ist die Form, in der Schnitt, Seitenansicht und eine Bleistiftkorrektur übereinstimmen.</li><li>Balkon am Speisezimmer: Ein Blatt zeigt Stein, ein anderes Eisen. Zu sehen ist die Steinfassung.</li><li>Treppenhausfenster: Sie folgen dem Grundriss, nicht der Ansicht.</li></ul>
 <h3>Vereinfacht</h3>
 <p>Zierprofile, Dachstuhl und Außenwände im Dach sind vereinfacht. Die Lichtschächte am Keller fehlen.</p>
-<p>Texturen, Himmel und einige Möbel stammen von Poly Haven (CC0).</p></div>
+<p>Texturen, Himmel und einige Möbel stammen von Poly Haven (CC0).</p>
+<p><a href="datenschutz.html" target="_blank">Datenschutz</a></p></div>
   <div data-only="1"><h2>What is documented and what is not</h2>
 <p>This is a model of the house, built from six design sheets at a scale of 1:100. Their title reads “Entwurf zu einer Villa für Ihr Excellenz Frau General Callenberg in Sonnenberg” (design of a villa for Her Excellency Mrs General Callenberg), dated “Diez im September 1904”. The signature reads most like “Gebr. Bühl”, but that is not certain.</p>
 <h3>From the plans</h3>
@@ -175,8 +191,9 @@ dialog button:focus-visible { outline-color: var(--tile); }
 <ul><li>Roof: one elevation does not fit the section and the side elevation. The model uses the form on which section, side elevation and a pencil correction agree.</li><li>Dining-room balcony: one sheet shows stone, another iron. You see the stone version.</li><li>Stairwell windows: they follow the floor plan, not the elevation.</li></ul>
 <h3>Simplified</h3>
 <p>Mouldings, roof frame and the outer walls in the attic are simplified. The light wells of the cellar are missing.</p>
-<p>Textures, sky and some furniture come from Poly Haven (CC0).</p></div>
+<p>Textures, sky and some furniture come from Poly Haven (CC0).</p>
+<p><a href="datenschutz.html#en" target="_blank">Privacy</a></p></div>
 </dialog>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

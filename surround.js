@@ -2,10 +2,9 @@
 import * as THREE from 'three';
 import { markPlain } from './doc.js';
 
-const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 export function makeSurround(info) {
-  const group = new THREE.Group(), buf = bytes(info.data).buffer;
+  const group = new THREE.Group(), buf = info.data.buffer;
   const part = (Type, [at, n]) => new Type(buf, at, n);
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const shapes = Object.fromEntries(Object.entries(info.types).map(([k, t]) => [k, {

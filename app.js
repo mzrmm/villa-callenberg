@@ -7,6 +7,9 @@ import { Walker, doorDistance } from './walker.js';
 import { markable } from './doc.js';
 import { ROOMS } from './rooms.js';
 import * as ui from './ui.js';
+import { LIGHT } from './files.js';
+import { data, loadRest, onProgress, preload, texture, unpack } from './load.js';
+import { MeshoptDecoder } from './vendor/meshopt_decoder.js';
 
 const $ = (id) => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -32,48 +35,45 @@ let sky;
 
 let walker, eye = 1.6, doors = [], solid, walking = false, yaw = 0, pitch = 0, eyeY = 0, orbit = 2.4;
 
-const loader = new GLTFLoader();
-// Read textures as plain images: the default way fetches blob: addresses, which strict pages block.
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 loader.register((parser) => {
-  parser.textureLoader = new THREE.TextureLoader(parser.options.manager);
-  return { name: 'plain-images' };
+  parser.textureLoader = { load: (url, done, _, fail) => texture(url.split('/').pop(), { photo: true }).then(done, fail) };
+  return { name: 'own-pictures' };
 });
-const image = (url) => new THREE.TextureLoader().loadAsync(url);
-const json = async (url) => {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  return (await r.json())[0];
+const bar = (share) => {
+  $('bar').style.width = `${Math.round(share * 100)}%`;
+  $('load').textContent = `${ui.t('loading')}, ${Math.round(share * 100)} %`;
 };
-async function readHouse(expected) {
-  const r = await fetch('house.json');
-  if (!r.ok) throw new Error(`house.json: ${r.status}`);
-  const reader = r.body.getReader(), parts = [];
-  for (let n = 0; ;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    n += value.length;
-    const share = Math.min(98, Math.round(n / expected * 100));
-    $('bar').style.width = `${share}%`;
-    $('load').textContent = `${ui.t('loading')}, ${share} %`;
-  }
-  const raw = atob(JSON.parse(await new Blob(parts).text())[0]), bytes = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-  return bytes.buffer;
-}
 async function load() {
-  const light = await json('light.json');
-  const maps = Object.fromEntries(await Promise.all(light.zones.map(async (z) => {
-    const t = await image(`tex/light_${z}.jpg`);
-    t.flipY = false; t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    return [z, t];
-  })));
+  onProgress((share) => bar(0.02 + share * 0.94));
+  bar(0.02);
+  preload();
+  const maps = {}, zones = LIGHT.zones.map(async (z) => {
+    const t = maps[z] = await texture(`light_${z}`);
+    t.flipY = false; t.channel = 1; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true;
+  });
   const [house, plants, around, sheet, pictures, photo] = await Promise.all([
-    readHouse(light.bytes), json('plants.json'), json('surround.json'), image('tex/leaves.png'), image('tex/sprites.webp'), image('tex/sky.jpg')]);
+    data('house.bin'), data('plants.bin'), data('surround.bin'), texture('leaves'), texture('sprites', { clear: true }), texture('sky'), ...zones]);
+  $('bar').style.width = '97%';
+  $('load').textContent = ui.t('building');
+  await new Promise((r) => setTimeout(r, 30));            // let the text appear before the computing starts
+  for (const t of [sheet, pictures, photo]) t.needsUpdate = true;
   sky = makeSky(photo);
-  const surround = makeSurround(around);
+  const surround = makeSurround(unpack(around)), plant = unpack(plants);
   scene.add(sky, surround);
-  start(await loader.parseAsync(house, ''), light, maps, makePlants(plants, sheet, pictures), surround.userData.walls);
+  await MeshoptDecoder.ready;
+  const cards = new Uint8Array(plant.count * plant.stride);
+  MeshoptDecoder.decodeVertexBuffer(cards, plant.count, plant.stride, plant.cards);
+  plant.cards = cards;
+  start(await loader.parseAsync(house, ''), LIGHT, maps, makePlants(plant, sheet, pictures), surround.userData.walls);
+  const used = () => {
+    const all = new Set([pictures, ...Object.values(maps)]);
+    scene.traverse((o) => { if (o.material?.map) all.add(o.material.map); });
+    return all;
+  };
+  await loadRest(used, (share) => { $('rest').textContent = `${ui.t('rest')}, ${Math.round(share * 100)} %`; });
+  $('rest').hidden = true;
+  document.body.dataset.complete = '1';
 }
 load().catch((err) => {
   console.error(err);
@@ -85,7 +85,6 @@ function bakedMaterial(old, zone, light, maps) {
   const name = old.name.replace(/^w_/, '');
   const m = new THREE.MeshBasicMaterial({ name, map: old.map, color: old.color, side: old.side });
   if (m.map) m.map.anisotropy = 8;
-  if (matchMedia('(pointer: coarse)').matches) halve(m.map);
   if (name === 'Glas') {
     m.color.setRGB(0.05, 0.07, 0.08); m.transparent = true; m.opacity = 0.16; m.depthWrite = false;
   } else if (name === 'Opalglas_Lampe') {
@@ -113,15 +112,6 @@ function folds(g) {
   const n = g.attributes.normal, c = new Float32Array(n.count * 3);
   for (let i = 0; i < n.count; i++) c.fill(0.2 + 0.24 * Math.abs(n.getX(i) * 0.8 + n.getZ(i) * 0.6), i * 3, i * 3 + 3);
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-}
-
-// Phones have little graphics memory: half-size photo textures there.
-function halve(t) {
-  if (!t || t.userData.half || t.image.width < 512) return;
-  const c = document.createElement('canvas');
-  c.width = t.image.width / 2; c.height = t.image.height / 2;
-  c.getContext('2d').drawImage(t.image, 0, 0, c.width, c.height);
-  t.image = c; t.userData.half = true;
 }
 
 function start(gltf, light, maps, plants, neighbours) {

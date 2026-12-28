@@ -3,11 +3,10 @@ import * as THREE from 'three';
 import { markable, markShader } from './doc.js';
 
 const CONIFERS = [[5.6, 5.0], [15.0, -3.8]];      // the two trunks whose place the old photos show
-const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 export function makePlants(info, sheet, pictures) {
   const group = new THREE.Group();
-  const raw = bytes(info.cards), n = info.count, step = info.stride / 2;
+  const raw = info.cards, n = info.count, step = info.stride / 2;
   const u16 = new Uint16Array(raw.buffer), i16 = new Int16Array(raw.buffer);
   const place = new Uint16Array(n * 3), kind = new Float32Array(n), u = new Int16Array(n * 3), v = new Int16Array(n * 3), col = new Uint8Array(n * 3), photo = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -72,7 +71,7 @@ export function makePlants(info, sheet, pictures) {
   cards.frustumCulled = false;
   group.add(cards);
 
-  const w = bytes(info.wood), count = w.length / 16, f = new Float32Array(w.buffer), p = new Float32Array(count * 3), c = new Float32Array(count * 3);
+  const w = info.wood, count = w.length / 16, f = new Float32Array(w.buffer), p = new Float32Array(count * 3), c = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     for (let k = 0; k < 3; k++) {
       p[i * 3 + k] = f[i * 4 + k];
@@ -92,7 +91,7 @@ export function makePlants(info, sheet, pictures) {
 
 // Woods and distant gardens: one upright picture per plant, chosen from eight directions of view.
 function farPlants(info, sheet) {
-  const raw = new Float32Array(bytes(info.far).buffer), n = raw.length / 5, { cols, rows, views, types, gain } = info.sprites;
+  const raw = new Float32Array(info.far.buffer), n = raw.length / 5, { cols, rows, views, types, gain } = info.sprites;
   const size = Object.values(types).sort((a, b) => a.row - b.row).map((t) => t.size);
   const at = new Float32Array(n * 4), kind = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
