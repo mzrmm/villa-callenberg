@@ -6,21 +6,38 @@ const total = Object.values(DATA).reduce((a, b) => a + b, 0) + Object.values(TEX
 let loaded = 0, report = () => {};
 export const onProgress = (f) => { report = f; };
 
+// Connections can break off or stand still: then the download goes on from where it stopped.
+const TRIES = 6, STILL = 12000;
 async function get(url, size, count) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const reader = r.body.getReader(), chunks = [];
-  let n = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    if (!count) continue;
-    const step = Math.min(value.length, size - n);
-    n += step; loaded += step;
-    report(loaded / total);
+  let chunks = [], n = 0, counted = 0;
+  for (let failed = 0; ;) {
+    const before = n, stop = new AbortController();
+    let clock;
+    const wind = () => { clearTimeout(clock); clock = setTimeout(() => stop.abort(new Error(`${url}: no data`)), STILL); };
+    try {
+      wind();
+      const r = await fetch(url, { signal: stop.signal, headers: n ? { Range: `bytes=${n}-` } : {} });
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      if (n && !(r.status === 206 && r.headers.get('content-range') === `bytes ${n}-${size - 1}/${size}`)) { chunks = []; n = 0; if (r.status === 206) throw new Error(`${url}: wrong part`); }
+      const reader = r.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        wind();
+        chunks.push(value);
+        n += value.length;
+        if (count && n > counted) { loaded += Math.min(n, size) - counted; counted = Math.min(n, size); report(loaded / total); }
+      }
+      if (n !== size) throw new Error(`${url}: ${n} of ${size} bytes`);
+      return new Blob(chunks);
+    } catch (err) {
+      if (n > size) { chunks = []; n = 0; }
+      failed = n > before ? 1 : failed + 1;               // progress counts as a new start
+      if (failed >= TRIES) throw err;
+      console.info('trying again:', err.message);
+      await new Promise((f) => setTimeout(f, 400 * 2 ** (failed - 1)));
+    } finally { clearTimeout(clock); }
   }
-  return new Blob(chunks);
 }
 
 // .bin files are packed with gzip
@@ -81,7 +98,7 @@ export async function loadRest(textures, onStep) {
     for (let k; (k = queue.shift());) {
       const { photo, source } = later.get(k);
       try {
-        const img = await image(k).catch(() => image(k));   // one more try
+        const img = await image(k);
         const users = [...textures()].filter((t) => t.source === source);
         for (const t of users) t.dispose();                 // the size changes, so the graphics memory is asked for again
         source.data = photo && small ? half(img) : img;
