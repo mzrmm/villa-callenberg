@@ -2,6 +2,8 @@
 
 Begehbare 3D-Rekonstruktion einer Villa, die 1904 für Sonnenberg bei Wiesbaden entworfen wurde. Dazu gehört ein gerenderter Film.
 
+**[Villa im Browser öffnen / Open the villa in the browser](https://mzrmm.github.io/villa-callenberg/)** (lädt rund 50 MB / loads about 50 MB)
+
 *English version below.*
 
 ## Inhalt
@@ -9,9 +11,9 @@ Begehbare 3D-Rekonstruktion einer Villa, die 1904 für Sonnenberg bei Wiesbaden 
 - `index.html`: interaktive Seite. Man geht durch den Garten und vier eingerichtete Geschosse, springt über den Grundriss von Raum zu Raum und sieht, was belegt und was ergänzt ist. Deutsch und Englisch.
 - [`film/villa-callenberg-rundgang.mp4`](film/villa-callenberg-rundgang.mp4): Rundgang als Film, 1:55 Minuten, Full HD, ohne Ton. GitHub zeigt Dateien dieser Größe nicht im Browser an, bitte herunterladen.
 
-## Seite starten
+## Seite lokal starten
 
-Die Seite braucht einen Webserver, ein Doppelklick auf `index.html` genügt nicht. Im heruntergeladenen Ordner:
+Auf dem eigenen Rechner braucht die Seite einen Webserver, ein Doppelklick auf `index.html` genügt nicht. Im heruntergeladenen Ordner:
 
 ```
 python3 -m http.server 8000
@@ -37,7 +39,7 @@ A walkable 3D reconstruction of a villa designed in 1904 for Sonnenberg near Wie
 - `index.html`: the interactive page. Walk through the garden and four furnished floors, jump between rooms on the floor plan, and see what is documented and what is added. German and English.
 - [`film/villa-callenberg-rundgang.mp4`](film/villa-callenberg-rundgang.mp4): the tour as a film, 1:55 minutes, Full HD, no sound. GitHub does not preview files of this size, so please download it.
 
-The page needs a web server; double-clicking `index.html` is not enough. Run `python3 -m http.server 8000` in the downloaded folder and open <http://localhost:8000>. About 50 MB load at the start.
+To run the page on your own computer you need a web server; double-clicking `index.html` is not enough. Run `python3 -m http.server 8000` in the downloaded folder and open <http://localhost:8000>. About 50 MB load at the start.
 
 The house follows six design sheets from 1904 at a scale of 1:100. Roof tiles, colours, wall and the two large conifers follow later photos. Furnishing, interior finishes, garden and neighbouring houses are added. The page explains this under "Plans, photos, assumptions".
 
