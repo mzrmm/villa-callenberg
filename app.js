@@ -104,7 +104,33 @@ function bakedMaterial(old, zone, light, maps) {
     m.lightMap = maps[zone];
     m.lightMapIntensity = Math.PI * light.max[zone];
   }
+  if (name === 'Ziegel_Schornstein') { m.color.setScalar(zone === 'vc' ? light.max.vc : 1); darkStone(m, false); }
+  if (name === 'Sandstein') darkStone(m, true);
   return markable(m);
+}
+
+// Chimneys of dark stone, as on the old photos: blocks drawn from the position. The caps belong to the sandstone parts and are found by their place.
+const STACKS = [[2.5, -5.67], [6.71, -5.69], [3.07, -9.78]];
+function darkStone(m, caps) {
+  const before = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    before.call(m, s, r);
+    s.vertexShader = 'varying vec3 vAt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAt = (modelMatrix * vec4(position, 1.0)).xyz;');
+    const where = caps ? `vAt.y > 13.6 && (${STACKS.map(([x, z]) => `(abs(vAt.x - ${x.toFixed(2)}) < 0.6 && abs(vAt.z + ${(-z).toFixed(2)}) < 0.42)`).join(' || ')})` : 'true';
+    s.fragmentShader = `varying vec3 vAt;
+      float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float cloud(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(grain(i), grain(i + vec2(1, 0)), f.x), mix(grain(i + vec2(0, 1)), grain(i + 1.0), f.x), f.y); }
+      ` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if (${where}) {
+        vec3 n = abs(cross(dFdx(vAt), dFdy(vAt)));
+        vec2 p = vec2(n.x > n.z ? vAt.z : vAt.x, vAt.y);
+        float row = floor(p.y / 0.19), at = p.x / 0.36 + 0.5 * mod(row, 2.0) + 0.2 * grain(vec2(row, 3.0));
+        vec2 e = vec2(min(fract(at), 1.0 - fract(at)) * 0.36, min(fract(p.y / 0.19), 1.0 - fract(p.y / 0.19)) * 0.19);
+        float w = max(fwidth(p.x) + fwidth(p.y), 0.004), joint = ${caps ? '0.0' : '(1.0 - smoothstep(0.004, 0.006 + w, min(e.x, e.y))) * min(1.0, 0.012 / w)'};
+        float tone = 0.78 + 0.34 * grain(vec2(floor(at), row)) + 0.30 * (cloud(p * 14.0) - 0.5) + 0.22 * (cloud(p * 55.0) - 0.5);
+        diffuseColor.rgb = diffuse * vec3(0.060, 0.063, 0.070) * ${caps ? '1.15 * (0.6 + 0.4 * tone)' : 'tone'} * (1.0 - 0.45 * joint);
+      }`);
+  };
 }
 
 // Curtains: brightness from the direction of each fold instead of calculated light.
