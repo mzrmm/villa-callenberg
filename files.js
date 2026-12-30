@@ -1,5 +1,5 @@
 // Written by compact_tex.py. Data files with their size; pictures: file, size, 1 = needed before the start, mean colour.
-export const DATA = {"house.bin": 5026074, "plants.bin": 3083313, "surround.bin": 997407};
+export const DATA = {"house.bin": 5028002, "plants.bin": 3083313, "surround.bin": 997407};
 export const TEX = {
   Bild_a: ["Bild_a.webp", 36994, 0, "#70715e"],
   Bild_b: ["Bild_b.webp", 46526, 0, "#6d6e59"],
@@ -56,13 +56,13 @@ export const TEX = {
   Teppich_hell: ["Teppich_hell.jpg", 243651, 0, "#9f9587"],
   Zementfliesen: ["Zementfliesen.webp", 148986, 0, "#ac997f"],
   leaves: ["leaves.webp", 233616, 1, "#6f6f6f"],
-  light_DG: ["light_DG.webp", 183118, 0, "#5b4f43"],
-  light_EG: ["light_EG.webp", 423244, 0, "#5c5348"],
-  light_KG: ["light_KG.webp", 268054, 0, "#655e56"],
-  light_OG: ["light_OG.webp", 318154, 0, "#726555"],
-  light_garden: ["light_garden.webp", 315150, 1, "#686768"],
-  light_out: ["light_out.webp", 402764, 1, "#4e4c4a"],
-  light_umland: ["light_umland.webp", 207346, 1, "#6f6f75"],
+  light_DG: ["light_DG.webp", 182892, 0, "#5b4f43"],
+  light_EG: ["light_EG.webp", 426922, 0, "#5e554a"],
+  light_KG: ["light_KG.webp", 268514, 0, "#655e56"],
+  light_OG: ["light_OG.webp", 316796, 0, "#726555"],
+  light_garden: ["light_garden.webp", 315400, 1, "#686768"],
+  light_out: ["light_out.webp", 402726, 1, "#4e4c4a"],
+  light_umland: ["light_umland.webp", 207034, 1, "#6f6f75"],
   sky: ["sky.webp", 148146, 1, "#b1bed6"],
   sprites: ["sprites.webp", 2069608, 0, "#303c22"],
 };
