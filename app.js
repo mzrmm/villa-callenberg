@@ -85,6 +85,7 @@ function bakedMaterial(old, zone, light, maps) {
   const name = old.name.replace(/^w_/, '');
   const m = new THREE.MeshBasicMaterial({ name, map: old.map, color: old.color, side: old.side });
   if (m.map) m.map.anisotropy = 8;
+  if (name === 'Dachziegel_First') m.color.setRGB(0.095, 0.125, 0.163);      // ridge in the blue-grey of the roof tiles
   if (name === 'Glas') {
     m.color.setRGB(0.05, 0.07, 0.08); m.transparent = true; m.opacity = 0.16; m.depthWrite = false;
   } else if (name === 'Opalglas_Lampe') {

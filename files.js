@@ -9,7 +9,7 @@ export const TEX = {
   Bild_gemaelde3: ["Bild_c.webp", 34622, 0, "#71725f"],
   Bruchstein: ["Bruchstein.jpg", 272395, 1, "#736f5c"],
   Bruchstein_Mauer: ["Bruchstein_Mauer.jpg", 270608, 1, "#6c7163"],
-  Dachziegel: ["Dachziegel.jpg", 262892, 1, "#894730"],
+  Dachziegel: ["Dachziegel.webp", 312688, 1, "#5b6774"],
   Dielen: ["Dielen.webp", 140704, 0, "#a37b4e"],
   Eiche_dunkel: ["Eiche_dunkel.webp", 114224, 0, "#6b4d34"],
   Fichte: ["Fichte.webp", 141526, 0, "#a17948"],
