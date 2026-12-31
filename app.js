@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
 
 // Model axes: x along the street front, y up, z = minus the depth of the house. Yaw 0 looks along -z.
-const PLACES = { garden: { at: [-5, -2.3, 1.5], look: [0.3, 1.8, -6.6] } };
+const PLACES = { garden: { at: [-2.6, -2.3, 4.5], look: [0.3, 1.8, -6.6] } };
 for (const r of ROOMS) PLACES[r.id] = r;
 const WALK = 1.7, RUN = 3.6;
 

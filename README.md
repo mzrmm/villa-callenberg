@@ -41,6 +41,6 @@ A walkable 3D reconstruction of a villa designed in 1904 for Sonnenberg near Wie
 
 To run the page on your own computer you need a web server; double-clicking `index.html` is not enough. Run `python3 -m http.server 8000` in the downloaded folder and open <http://localhost:8000>. About 14 MB load at the start, then 7 MB in the background.
 
-The house follows six design sheets from 1904 at a scale of 1:100. Roof tiles, colours, entrance canopy, wall and the two large conifers follow later photos. Furnishing, interior finishes, garden and neighbouring houses are added. The page explains this under "Plans, photos, assumptions".
+The house follows six design sheets from 1904 at a scale of 1:100. Roof tiles, colours, entrance canopy, wall and the two large conifers follow later photos. Furnishing, interior finishes, garden (including the dense shrubs beside the path) and neighbouring houses are added. The page explains this under "Plans, photos, assumptions".
 
 Textures, sky and some furniture are from [Poly Haven](https://polyhaven.com) (CC0). [three.js](https://threejs.org), [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) and [meshoptimizer](https://github.com/zeux/meshoptimizer) are under the MIT licence; see `vendor/`.
