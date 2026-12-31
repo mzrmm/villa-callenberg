@@ -166,7 +166,7 @@ function start(gltf, light, maps, plants, neighbours) {
   window.villa = { walker, doors, solid, PLACES, camera, renderer, scene, THREE, go, toggle, view, draw,
     snap: () => { eyeY = walker.pos.y; for (let i = 0; i < 80; i++) draw(0.05, true); }, EXPOSURE, jump, ui };
   $('load').hidden = $('track').hidden = true;
-  $('enter').hidden = false;
+  $('enter').hidden = $('turn').hidden = false;
   $('enter').focus({ preventScroll: true });
   document.body.dataset.ready = '1';
 }
@@ -256,6 +256,7 @@ const keys = new Set(), stick = { x: 0, y: 0 };
 addEventListener('keydown', (e) => {
   if (!walking || $('about').open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'KeyE' && !e.repeat) toggle(nearestDoor());
+  if (e.code === 'KeyH' && !e.repeat) { home(); return; }
   if (/^(Arrow|Key[WASDE]|Shift)/.test(e.code)) { keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -338,6 +339,34 @@ $('enter').addEventListener('click', () => {
   go('garden');
   lock();
 });
+$('homeButton').addEventListener('click', home);
+function home() {
+  walking = false;
+  if (locked()) document.exitPointerLock();
+  keys.clear();
+  drag = padId = null; stick.x = stick.y = 0; knob.style.transform = '';
+  ui.closePanels();
+  document.body.classList.remove('walking', 'touch');
+  $('enter').focus({ preventScroll: true });
+}
+
+// ---- start page: turning around the house ------------------------------------------------------
+const FASTEST = 0.05, TURN = 2 * Math.PI;                 // radians per second
+let speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1, held = false;
+function showTurn() {
+  const deg = Math.round(orbit / TURN * 360);
+  if (!held) $('angle').value = deg;
+  $('angleText').textContent = `${deg}°`;
+}
+function showSpeed() {
+  $('speed').value = speed * 100;
+  $('speedText').textContent = `${Math.round(speed * 100)} %`;
+}
+$('angle').addEventListener('input', () => { orbit = $('angle').value / 360 * TURN; showTurn(); });
+$('angle').addEventListener('pointerdown', () => { held = true; });
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { held = false; });
+$('speed').addEventListener('input', () => { speed = $('speed').value / 100; showSpeed(); });
+showSpeed();
 $('door').addEventListener('click', () => { toggle(nearestDoor()); $('door').blur(); });
 
 // ---- loop --------------------------------------------------------------------------------------
@@ -380,7 +409,8 @@ function draw(dt, still) {
     ui.locate(walker.pos, yaw);
   } else {
     renderer.toneMappingExposure = EXPOSURE.outside;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) orbit += dt * 0.05;
+    if (!held && speed) orbit = (orbit + dt * FASTEST * speed) % TURN;
+    showTurn();
     // circle the house and keep it in the part of the screen that the start panel leaves free
     const w = innerWidth, h = innerHeight, small = w <= 700, r = small ? 36 : 29;
     camera.setViewOffset(w, h, small ? 0 : -Math.min(430, w) / 2, small ? h * 0.27 : 0, w, h);

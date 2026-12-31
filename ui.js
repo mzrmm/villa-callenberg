@@ -12,6 +12,7 @@ const TEXT = {
   faster: ['Schneller', 'Faster'], fasterKeys: ['Umschalttaste halten', 'Hold Shift'],
   free: ['Maus lösen', 'Free the mouse'],
   loading: ['Das Haus wird geladen', 'Loading the house'], failed: ['Das Haus konnte nicht geladen werden. Bitte laden Sie die Seite neu.', 'The house could not be loaded. Reload the page to try again.'],
+  home: ['Zur Startseite', 'Back to the start page'], angle: ['Drehung', 'Rotation'], speed: ['Tempo', 'Speed'],
   enter: ['Im Garten beginnen', 'Start in the garden'], about: ['Pläne, Fotos, Annahmen', 'Plans, photos, assumptions'],
   note: ['Das Haus folgt den Plänen von 1904. Einrichtung, Farben, Garten und Nachbarschaft sind ergänzt.', 'The house follows the 1904 plans. Furnishing, colours, garden and neighbourhood are added.'],
   building: ['Das Haus wird aufgebaut', 'Building the house'], rest: ['Räume laden noch', 'Rooms still loading'],
@@ -80,6 +81,7 @@ export function setLang(n) {
   for (const e of document.querySelectorAll('[data-label]')) e.setAttribute('aria-label', t(e.dataset.label));
   for (const e of document.querySelectorAll('[data-only]')) e.hidden = +e.dataset.only !== n;
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', +b.dataset.lang === n);
+  $('homeButton').title = `${t('home')} (H)`;
   place = '';
   drawPlan();
 }
@@ -91,6 +93,7 @@ function openPlan(on) {
   $('planButton').setAttribute('aria-expanded', on);
   if (on) { game.release(); shown = floor; drawPlan(); }
 }
+export function closePanels() { openPlan(false); openDoc(false); }
 function openDoc(on) {
   docOpen = on;
   $('docPanel').hidden = !on;
