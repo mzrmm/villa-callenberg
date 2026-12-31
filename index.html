@@ -5,16 +5,16 @@
 <title>Villa Callenberg</title>
 <meta name="claude:search" content="Walkable 3D reconstruction of a 1904 villa in Wiesbaden-Sonnenberg, in German and English. Visitors walk through the garden and four furnished floors, use a floor plan to jump between rooms, and see which parts are documented by plans or photos and which are assumed.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three-mesh-bvh":"./vendor/three-mesh-bvh.js","./ui.js":"./ui.js?v=7","./rooms.js":"./rooms.js?v=7","./plan.js":"./plan.js?v=7","./doc.js":"./doc.js?v=7","./plants.js":"./plants.js?v=7","./surround.js":"./surround.js?v=7","./walker.js":"./walker.js?v=7","./load.js":"./load.js?v=7","./files.js":"./files.js?v=7"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three-mesh-bvh":"./vendor/three-mesh-bvh.js","./ui.js":"./ui.js?v=8","./rooms.js":"./rooms.js?v=8","./plan.js":"./plan.js?v=8","./doc.js":"./doc.js?v=8","./plants.js":"./plants.js?v=8","./surround.js":"./surround.js?v=8","./walker.js":"./walker.js?v=8","./load.js":"./load.js?v=8","./files.js":"./files.js?v=8"}}</script>
 <link rel="modulepreload" href="vendor/three.module.js">
 <link rel="modulepreload" href="vendor/three.core.js">
 <link rel="modulepreload" href="vendor/three-mesh-bvh.js">
 <link rel="modulepreload" href="vendor/GLTFLoader.js">
 <link rel="modulepreload" href="vendor/meshopt_decoder.js">
-<link rel="modulepreload" href="app.js?v=7">
-<link rel="modulepreload" href="load.js?v=7">
-<link rel="modulepreload" href="files.js?v=7">
-<link rel="modulepreload" href="ui.js?v=7">
+<link rel="modulepreload" href="app.js?v=8">
+<link rel="modulepreload" href="load.js?v=8">
+<link rel="modulepreload" href="files.js?v=8">
+<link rel="modulepreload" href="ui.js?v=8">
 <style>
 :root { --slate: #26313b; --plaster: #f1e7d2; --tile: #a8402a; }
 * { box-sizing: border-box; }
@@ -179,7 +179,7 @@ dialog button:focus-visible { outline-color: var(--tile); }
 <h3>Aus den Plänen</h3>
 <ul><li>Grundfläche von 11,48 × 14,50 m, Wandstärken, Räume und Türen</li><li>Geschosshöhen, Treppen und Dachneigung aus dem Schnitt</li><li>Fenster, Einfassungen, Gesimse, Giebel und Gauben aus den Ansichten</li><li>Rundbau mit Balkon, Eckerker mit überdecktem Balkon, Freitreppe und Kellertür</li></ul>
 <h3>Aus Fotos</h3>
-<ul><li>Dachziegel statt Schiefer; der blaugraue Ton ist angenommen</li><li>Dunkle Schornsteine; das Material ist angenommen</li><li>Farben von Putz und Stein, nach einem späteren Farbfoto; die Farben von 1904 sind unbekannt</li><li>Mauer aus Bruchstein und Pforte</li><li>Die beiden großen Nadelbäume, ihr Platz auf etwa einen halben Meter genau; die Baumart ist unsicher</li></ul>
+<ul><li>Dachziegel statt Schiefer; der blaugraue Ton ist angenommen</li><li>Dunkle Schornsteine; das Material ist angenommen</li><li>Farben von Putz und Stein, nach einem späteren Farbfoto; die Farben von 1904 sind unbekannt</li><li>Eisernes Vordach über der Haustür: Lage und Breite nach einem Foto; Tiefe, Blech und Verzierung sind angenommen. In den Plänen fehlt es, dort sitzt eine Steinkugel auf dem Portal</li><li>Mauer aus Bruchstein und Pforte</li><li>Die beiden großen Nadelbäume, ihr Platz auf etwa einen halben Meter genau; die Baumart ist unsicher</li></ul>
 <p>Die Fotos sind undatiert und jünger als die Pläne.</p>
 <h3>Ergänzt, ohne Beleg</h3>
 <ul><li>Alle Oberflächen, Tapeten, Stuck, Möbel, Lampen und Vorhänge im Haus</li><li>Garten, Wege, Pflanzen und Himmel</li><li>Alle Nachbarhäuser und Hügel</li></ul>
@@ -194,7 +194,7 @@ dialog button:focus-visible { outline-color: var(--tile); }
 <h3>From the plans</h3>
 <ul><li>Footprint of 11.48 × 14.50 m, wall thicknesses, rooms and doors</li><li>Storey heights, stairs and roof pitch from the section</li><li>Windows, surrounds, cornices, gables and dormers from the elevations</li><li>Round bay with balcony, corner bay with covered balcony, front steps and cellar door</li></ul>
 <h3>From photos</h3>
-<ul><li>Roof tiles instead of slate; the blue-grey colour is assumed</li><li>Dark chimneys; their material is assumed</li><li>Colours of plaster and stone, after a later colour photo; the colours of 1904 are unknown</li><li>Rubble wall and gate</li><li>The two large conifers, placed to within about half a metre; the species is uncertain</li></ul>
+<ul><li>Roof tiles instead of slate; the blue-grey colour is assumed</li><li>Dark chimneys; their material is assumed</li><li>Colours of plaster and stone, after a later colour photo; the colours of 1904 are unknown</li><li>Iron canopy above the front door: place and width after a photo; depth, sheet metal and ornament are assumed. The plans do not show it, they have a stone ball on top of the door surround</li><li>Rubble wall and gate</li><li>The two large conifers, placed to within about half a metre; the species is uncertain</li></ul>
 <p>The photos are undated and later than the plans.</p>
 <h3>Added, without evidence</h3>
 <ul><li>All finishes, wallpaper, stucco, furniture, lamps and curtains indoors</li><li>Garden, paths, plants and sky</li><li>All neighbouring houses and hills</li></ul>
@@ -205,6 +205,6 @@ dialog button:focus-visible { outline-color: var(--tile); }
 <p>Textures, sky and some furniture come from Poly Haven (CC0).</p>
 <p><a href="datenschutz.html#en" target="_blank">Privacy</a></p></div>
 </dialog>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>
